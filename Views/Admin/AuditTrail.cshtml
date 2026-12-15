@@ -1,0 +1,76 @@
+@model TicketAuditViewModel
+@{
+    ViewData["Title"] = $"Audit Trail - #{Model.TicketNumber}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <a asp-action="TicketDetails" asp-route-id="@Model.TicketId" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left"></i> Back to Inspector
+        </a>
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <h3 class="fw-bold mb-0"> Audit Trail</h3>
+                <span class="badge bg-light text-primary border font-monospace fs-6">#@Model.TicketNumber</span>
+            </div>
+            <div class="text-muted small">@Model.Title</div>
+        </div>
+    </div>
+    <div>
+        <span class="badge bg-dark px-3 py-2">
+            <i class="bi bi-shield-lock-fill me-1 text-success"></i> Verified Audit Log (@Model.Logs.Count Events)
+        </span>
+    </div>
+</div>
+
+<div class="card card-custom">
+    <div class="card-custom-header">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary me-2"></i> Chronological Event History</h6>
+    </div>
+    <div class="card-body p-4">
+        @if (Model.Logs.Any())
+        {
+            <div class="timeline">
+                @foreach (var log in Model.Logs)
+                {
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="p-3 bg-white rounded border shadow-sm">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                <div>
+                                    <span class="badge bg-primary text-uppercase me-2">@log.Action</span>
+                                    <span class="fw-bold">@log.ChangedByName</span>
+                                    <span class="text-muted small">(@log.ChangedByEmail)</span>
+                                </div>
+                                <span class="badge bg-light text-muted border">
+                                    <i class="bi bi-clock me-1"></i> @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss UTC")
+                                </span>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(log.OldValue) || !string.IsNullOrEmpty(log.NewValue))
+                            {
+                                <div class="bg-light p-2 rounded small font-monospace mt-2">
+                                    @if (!string.IsNullOrEmpty(log.OldValue))
+                                    {
+                                        <div class="text-danger"><i class="bi bi-dash me-1"></i> <strong>Old:</strong> @log.OldValue</div>
+                                    }
+                                    @if (!string.IsNullOrEmpty(log.NewValue))
+                                    {
+                                        <div class="text-success"><i class="bi bi-plus me-1"></i> <strong>New:</strong> @log.NewValue</div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-journal-x display-6 d-block mb-2 text-secondary opacity-50"></i>
+                <div>No audit logs recorded for this ticket.</div>
+            </div>
+        }
+    </div>
+</div>

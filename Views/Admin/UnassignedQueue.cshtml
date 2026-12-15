@@ -1,0 +1,166 @@
+@model List<TicketItemViewModel>
+@{
+    ViewData["Title"] = "Unassigned Ticket Queue";
+    var technicians = ViewBag.Technicians as List<TechnicianOption> ?? new List<TechnicianOption>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-inbox-fill text-warning me-2"></i>Unassigned Ticket Queue</h3>
+        <p class="text-muted small mb-0">Open tickets awaiting technician assignment. Sorted by priority (Urgent first) and oldest first.</p>
+    </div>
+    <div>
+        <span class="badge bg-danger fs-6 px-3 py-2">@Model.Count Awaiting Assignment</span>
+    </div>
+</div>
+
+<div class="card card-custom">
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 130px;">Ticket #</th>
+                    <th>Priority</th>
+                    <th>Title &amp; Subject</th>
+                    <th>Requester</th>
+                    <th>Category</th>
+                    <th>Submitted At</th>
+                    <th class="text-end" style="width: 140px;">Assign Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    @foreach (var ticket in Model)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-bold font-monospace text-primary">
+                                    @if (ticket.HasUnread)
+                                    {
+                                        <span class="unread-indicator" title="New requester comment before assignment"></span>
+                                    }
+                                    @ticket.TicketNumber
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-priority badge-priority-@ticket.Priority">
+                                    @if (ticket.Priority == TicketPriority.Urgent)
+                                    {
+                                        <i class="bi bi-exclamation-octagon-fill"></i>
+                                    }
+                                    @ticket.Priority
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="TicketDetails" asp-route-id="@ticket.Id" class="fw-semibold text-dark text-decoration-none hover-primary">
+                                    @ticket.Title
+                                </a>
+                                @if (ticket.HasUnread)
+                                {
+                                    <span class="badge bg-danger ms-1" style="font-size:0.65rem;">NEW MESSAGE</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold small">@ticket.RequesterName</div>
+                                <div class="text-muted" style="font-size:0.75rem;">@ticket.RequesterEmail</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border">@ticket.CategoryName</span>
+                            </td>
+                            <td>
+                                <div class="text-muted small">@ticket.CreatedAt.ToString("MMM dd, yyyy HH:mm")</div>
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-primary fw-semibold" 
+                                        onclick="openAssignModal(@ticket.Id, '@ticket.TicketNumber', '@Html.Raw(Html.Encode(ticket.Title))')">
+                                    <i class="bi bi-person-plus-fill me-1"></i> Assign
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="bi bi-check2-all display-5 d-block mb-2 text-success opacity-50"></i>
+                            <div class="fw-semibold">All tickets are assigned</div>
+                            <div class="small">The triage queue is completely clear.</div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal: Assign Technician -->
+<div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="assignModalLabel">
+                    <i class="bi bi-person-plus me-2 text-primary"></i> Assign Technician
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="Assign" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="assignTicketId" name="ticketId" />
+                <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Ticket</label>
+                        <div class="p-2 bg-light rounded border fw-semibold small" id="assignTicketDisplay"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Select Active Support Technician</label>
+                        <div class="list-group">
+                            @if (technicians.Any())
+                            {
+                                @foreach (var tech in technicians)
+                                {
+                                    <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center cursor-pointer">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <input class="form-check-input me-1" type="radio" name="technicianId" value="@tech.Id" required>
+                                            <div>
+                                                <div class="fw-semibold">@tech.FullName</div>
+                                                <div class="text-muted" style="font-size:0.75rem;">@tech.Email</div>
+                                            </div>
+                                        </div>
+                                        <span class="badge @(tech.ActiveTicketCount == 0 ? "bg-success" : tech.ActiveTicketCount > 5 ? "bg-warning text-dark" : "bg-primary") rounded-pill">
+                                            @tech.ActiveTicketCount active tickets
+                                        </span>
+                                    </label>
+                                }
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning small mb-0">No active technicians available in the system.</div>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4" @(technicians.Any() ? "" : "disabled")>
+                        Confirm Assignment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openAssignModal(ticketId, ticketNumber, title) {
+            document.getElementById('assignTicketId').value = ticketId;
+            document.getElementById('assignTicketDisplay').textContent = '#' + ticketNumber + ' - ' + title;
+            new bootstrap.Modal(document.getElementById('assignModal')).show();
+        }
+    </script>
+}

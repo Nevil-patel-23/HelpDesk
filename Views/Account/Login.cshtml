@@ -1,0 +1,83 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="row justify-content-center align-items-center py-5">
+    <div class="col-11 col-sm-9 col-md-7 col-lg-5 col-xl-4">
+        <div class="card card-custom shadow border-0 overflow-hidden">
+            <div class="p-4 text-center">
+                <div class="d-inline-flex p-3 rounded-circle bg-primary bg-opacity-25 text-primary mb-3">
+                    <i class="bi bi-shield-lock-fill fs-1"></i>
+                </div>
+                <h4 class="fw-bold mb-1">HelpDesk</h4>
+            </div>
+
+            <div class="card-body p-4 p-md-5">
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ReturnUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Email" class="form-label fw-semibold small text-muted"></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope text-secondary"></i></span>
+                            <input asp-for="Email" class="form-control border-start-0" id="loginEmail" placeholder="Email" autocomplete="username" />
+                        </div>
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold small text-muted"></label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-key text-secondary"></i></span>
+                            <input asp-for="Password" class="form-control border-start-0" id="loginPassword" placeholder="Password" autocomplete="current-password" />
+                        </div>
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <!-- <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" asp-for="RememberMe" id="rememberMeCheck">
+                        <label class="form-check-label small text-muted" for="rememberMeCheck">
+                            Keep me signed in on this workstation
+                        </label> -->
+                    <!-- </div> -->
+
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg fs-6 fw-semibold py-2">
+                            <i class="bi bi-box-arrow-in-right me-2"></i> Login
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Quick Seed Credentials Helper for Development -->
+                <div class="mt-4 pt-3 border-top text-center">
+                    <div class="small fw-semibold text-muted mb-2">Development Demo Quick Fill:</div>
+                    <div class="d-flex flex-wrap justify-content-center gap-1">
+                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="fillCreds('admin@helpdesk.local', 'Admin@HelpDesk2026!')">
+                            <i class="bi bi-shield-fill"></i> Admin
+                        </button>
+                        <button type="button" class="btn btn-outline-warning btn-sm" onclick="fillCreds('tech@helpdesk.local', 'Tech@HelpDesk2026!')">
+                            <i class="bi bi-wrench"></i> Technician
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm" onclick="fillCreds('user@helpdesk.local', 'User@HelpDesk2026!')">
+                            <i class="bi bi-person-fill"></i> EndUser
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function fillCreds(email, password) {
+            document.getElementById('loginEmail').value = email;
+            document.getElementById('loginPassword').value = password;
+        }
+    </script>
+}

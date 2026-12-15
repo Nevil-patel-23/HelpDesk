@@ -1,0 +1,43 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card card-custom">
+            <div class="card-custom-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-person-bounding-box text-primary me-2"></i> Employee Profile</h5>
+                <span class="badge bg-primary">@Model.Role</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <div class="rounded-circle bg-primary bg-opacity-10 text-primary p-3 fs-2 d-flex align-items-center justify-content-center" style="width: 64px; height: 64px;">
+                        <i class="bi bi-person-fill"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold">@Model.FullName</h4>
+                        <div class="text-muted small">@Model.Email</div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label class="form-label text-muted small text-uppercase fw-semibold">Assigned Role</label>
+                        <div class="fw-bold">@Model.Role</div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label text-muted small text-uppercase fw-semibold">Member Since</label>
+                        <div class="fw-bold">@Model.CreatedAt.ToString("MMMM dd, yyyy")</div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a asp-action="ChangePassword" class="btn btn-outline-primary">
+                        <i class="bi bi-key me-1"></i> Change Password
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

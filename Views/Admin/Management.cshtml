@@ -1,0 +1,328 @@
+@model AdminManagementViewModel
+@{
+    ViewData["Title"] = "System Management";
+    var isUsersTab = Model.ActiveTab == "users";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-gear-fill text-primary me-2"></i>System Management</h3>
+        <p class="text-muted small mb-0">Control employee identity directories, role privileges, and helpdesk taxonomy categories.</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (isUsersTab)
+        {
+            <button type="button" class="btn btn-primary d-flex align-items-center gap-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createUserModal">
+                <i class="bi bi-person-plus-fill"></i> Add Account
+            </button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-primary d-flex align-items-center gap-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#createCategoryModal">
+                <i class="bi bi-folder-plus"></i> Add Category
+            </button>
+        }
+    </div>
+</div>
+
+<div class="card card-custom">
+    <div class="card-custom-header p-3">
+        <ul class="nav nav-pills gap-1">
+            <li class="nav-item">
+                <a class="nav-link @(isUsersTab ? "active" : "")" asp-action="Management" asp-route-tab="users">
+                    <i class="bi bi-people me-1"></i> User Directory (@Model.Users.Count)
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(!isUsersTab ? "active" : "")" asp-action="Management" asp-route-tab="categories">
+                    <i class="bi bi-tags me-1"></i> Categories (@Model.Categories.Count)
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    @if (isUsersTab)
+    {
+        <!-- Users Tab -->
+        <div class="table-responsive">
+            <table class="table table-custom align-middle">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Email Address</th>
+                        <th>System Role</th>
+                        <th>Account State</th>
+                        <th>Registered</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model.Users)
+                    {
+                        var roleBadge = user.Role == DbSeeder.RoleAdmin ? "bg-danger" :
+                                        user.Role == DbSeeder.RoleTechnician ? "bg-warning text-dark" : "bg-primary";
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@user.FullName</div>
+                            </td>
+                            <td>
+                                <span class="small font-monospace">@user.Email</span>
+                            </td>
+                            <td>
+                                <span class="badge @roleBadge">@user.Role</span>
+                            </td>
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">
+                                        <i class="bi bi-check-circle me-1"></i> Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">
+                                        <i class="bi bi-slash-circle me-1"></i> Deactivated
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <span class="small text-muted">@user.CreatedAt.ToString("yyyy-MM-dd")</span>
+                            </td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                        onclick="openEditUserModal('@user.Id', '@Html.Raw(Html.Encode(user.FullName))', '@user.Email', '@user.Role', @user.IsActive.ToString().ToLower())">
+                                    <i class="bi bi-pencil-square me-1"></i> Edit
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <!-- Categories Tab -->
+        <div class="table-responsive">
+            <table class="table table-custom align-middle">
+                <thead>
+                    <tr>
+                        <th>Category Name</th>
+                        <th>State</th>
+                        <th>Dependent Tickets</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@cat.Name</div>
+                            </td>
+                            <td>
+                                @if (cat.IsActive)
+                                {
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border">Deactivated</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">@cat.TicketCount tickets</span>
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-1">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            onclick="openEditCategoryModal(@cat.Id, '@Html.Raw(Html.Encode(cat.Name))', @cat.IsActive.ToString().ToLower())">
+                                        <i class="bi bi-pencil me-1"></i> Edit
+                                    </button>
+                                    <form asp-action="ToggleCategory" asp-route-id="@cat.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm @(cat.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                            @(cat.IsActive ? "Deactivate" : "Activate")
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Modal: Create User -->
+<div class="modal fade" id="createUserModal" tabindex="-1" aria-labelledby="createUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="createUserModalLabel"><i class="bi bi-person-plus text-primary me-2"></i> Register New Employee Account</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateUser" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Full Name</label>
+                        <input type="text" name="FullName" class="form-control" required placeholder="e.g. John Doe" maxlength="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Email Address</label>
+                        <input type="email" name="Email" class="form-control" required placeholder="employee@helpdesk.local" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">System Role</label>
+                        <select name="Role" class="form-select" required>
+                            <option value="@DbSeeder.RoleEndUser">EndUser (Standard Employee)</option>
+                            <option value="@DbSeeder.RoleTechnician">Technician (Support Agent)</option>
+                            <option value="@DbSeeder.RoleAdmin">Admin (Full System Administrator)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Initial Password</label>
+                        <input type="password" name="Password" class="form-control" required minlength="8" placeholder="" />
+                        <div class="form-text small">At least 8 characters with uppercase, lowercase, digit, and special char.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Confirm Initial Password</label>
+                        <input type="password" name="ConfirmPassword" class="form-control" required minlength="8" placeholder="" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit User -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-labelledby="editUserModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="editUserModalLabel"><i class="bi bi-pencil-square text-primary me-2"></i> Modify Account</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="EditUser" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editUserId" name="Id" />
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Full Name</label>
+                        <input type="text" id="editUserFullName" name="FullName" class="form-control" required maxlength="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Email Address</label>
+                        <input type="email" id="editUserEmail" name="Email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Role Assignment</label>
+                        <select id="editUserRole" name="Role" class="form-select" required>
+                            <option value="@DbSeeder.RoleEndUser">EndUser</option>
+                            <option value="@DbSeeder.RoleTechnician">Technician</option>
+                            <option value="@DbSeeder.RoleAdmin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="editUserIsActive" name="IsActive" value="true">
+                        <label class="form-check-label fw-bold small" for="editUserIsActive">Account Is Active (Allows Sign In)</label>
+                        <div class="form-text small">Deactivating prevents login immediately while preserving historical tickets and logs.</div>
+                    </div>
+                    <hr>
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Reset Password</label>
+                        <input type="password" name="NewPassword" class="form-control" placeholder="Leave blank to preserve current password" minlength="8" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Category -->
+<div class="modal fade" id="createCategoryModal" tabindex="-1" aria-labelledby="createCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="createCategoryModalLabel"><i class="bi bi-folder-plus text-primary me-2"></i> New Helpdesk Category</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="CreateCategory" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Category Name</label>
+                        <input type="text" name="Name" class="form-control" required maxlength="50" placeholder="e.g. Cloud Infrastructure" />
+                        <div class="form-text small">Names must be unique (case-insensitive).</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Create Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Edit Category -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="editCategoryModalLabel"><i class="bi bi-pencil text-primary me-2"></i> Edit Category</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form asp-action="EditCategory" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="editCategoryId" name="Id" />
+
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small text-muted text-uppercase fw-bold">Category Name</label>
+                        <input type="text" id="editCategoryName" name="Name" class="form-control" required maxlength="50" />
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="editCategoryIsActive" name="IsActive" value="true">
+                        <label class="form-check-label fw-bold small" for="editCategoryIsActive">Is Active</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">Update Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openEditUserModal(id, fullName, email, role, isActive) {
+            document.getElementById('editUserId').value = id;
+            document.getElementById('editUserFullName').value = fullName;
+            document.getElementById('editUserEmail').value = email;
+            document.getElementById('editUserRole').value = role;
+            document.getElementById('editUserIsActive').checked = isActive;
+            new bootstrap.Modal(document.getElementById('editUserModal')).show();
+        }
+
+        function openEditCategoryModal(id, name, isActive) {
+            document.getElementById('editCategoryId').value = id;
+            document.getElementById('editCategoryName').value = name;
+            document.getElementById('editCategoryIsActive').checked = isActive;
+            new bootstrap.Modal(document.getElementById('editCategoryModal')).show();
+        }
+    </script>
+}

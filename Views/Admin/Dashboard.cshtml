@@ -1,0 +1,271 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Executive Dashboard";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Helpdesk Operations Command</h3>
+        <p class="text-muted small mb-0">System-wide performance analytics, ticket volumes, and operational metrics.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="UnassignedQueue" class="btn btn-warning d-flex align-items-center gap-2 fw-semibold shadow-sm">
+            <i class="bi bi-inbox-fill"></i>
+            <span>Unassigned Queue</span>
+            @if (Model.UnassignedTicketsCount > 0)
+            {
+                <span class="badge bg-danger">@Model.UnassignedTicketsCount</span>
+            }
+        </a>
+        <a asp-action="AllTickets" class="btn btn-outline-primary d-flex align-items-center gap-1">
+            <i class="bi bi-collection"></i> All Tickets
+        </a>
+    </div>
+</div>
+
+<!-- Primary Metric KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">Total Volume</div>
+            <div class="kpi-value">@Model.TotalTickets</div>
+            <i class="bi bi-ticket-detailed kpi-icon"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">Open (Unassigned)</div>
+            <div class="kpi-value text-primary">@Model.OpenTickets</div>
+            <i class="bi bi-envelope-open kpi-icon text-primary"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">In Progress</div>
+            <div class="kpi-value text-warning">@Model.InProgressTickets</div>
+            <i class="bi bi-gear-wide-connected kpi-icon text-warning"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">Pending Resolution</div>
+            <div class="kpi-value text-info">@Model.PendingResolutionTickets</div>
+            <i class="bi bi-hourglass-split kpi-icon text-info"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">Closed</div>
+            <div class="kpi-value text-success">@Model.ClosedTickets</div>
+            <i class="bi bi-check-circle-fill kpi-icon text-success"></i>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="kpi-card">
+            <div class="kpi-title">MTTR (Mean Time)</div>
+            <div class="kpi-value fs-4 text-dark">@Model.MeanTimeToResolveFormatted</div>
+            <i class="bi bi-stopwatch kpi-icon text-secondary"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Visualizations Row -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-4">
+        <div class="card card-custom h-100">
+            <div class="card-custom-header">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-pie-chart text-primary me-2"></i> Tickets by Status</h6>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center p-4">
+                <div style="max-height: 260px; width: 100%;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card card-custom h-100">
+            <div class="card-custom-header">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-bar-chart text-primary me-2"></i> Tickets by Category</h6>
+            </div>
+            <div class="card-body p-4">
+                <div style="max-height: 260px; width: 100%;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-3">
+        <div class="card card-custom h-100">
+            <div class="card-custom-header">
+                <h6 class="mb-0 fw-bold"><i class="bi bi-exclamation-triangle text-primary me-2"></i> Priority Breakdown</h6>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center p-4">
+                <div style="max-height: 260px; width: 100%;">
+                    <canvas id="priorityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Tickets Table -->
+<div class="card card-custom mb-4">
+    <div class="card-custom-header d-flex justify-content-between align-items-center p-3">
+        <h6 class="mb-0 fw-bold"><i class="bi bi-clock-history text-primary me-2"></i> Recent Submissions</h6>
+        <a asp-action="AllTickets" class="btn btn-sm btn-outline-primary">View All Records &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th>Ticket #</th>
+                    <th>Priority</th>
+                    <th>Title</th>
+                    <th>Requester</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Technician</th>
+                    <th>Created At</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentTickets.Any())
+                {
+                    @foreach (var ticket in Model.RecentTickets)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-bold font-monospace text-primary">
+                                    @if (ticket.HasUnread)
+                                    {
+                                        <span class="unread-indicator" title="New unread activity"></span>
+                                    }
+                                    @ticket.TicketNumber
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-priority badge-priority-@ticket.Priority">
+                                    @if (ticket.Priority == TicketPriority.Urgent)
+                                    {
+                                        <i class="bi bi-exclamation-octagon-fill"></i>
+                                    }
+                                    @ticket.Priority
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="TicketDetails" asp-route-id="@ticket.Id" class="text-dark fw-semibold text-decoration-none hover-primary">
+                                    @ticket.Title
+                                </a>
+                            </td>
+                            <td><span class="small fw-semibold">@ticket.RequesterName</span></td>
+                            <td><span class="badge bg-light text-secondary border">@ticket.CategoryName</span></td>
+                            <td><span class="badge-status badge-status-@ticket.Status">@ticket.Status</span></td>
+                            <td>
+                                <span class="small text-muted">
+                                    <i class="bi bi-person me-1"></i>@(ticket.AssignedTechnicianName ?? "Unassigned")
+                                </span>
+                            </td>
+                            <td><span class="small text-muted">@ticket.CreatedAt.ToString("MMM dd, HH:mm")</span></td>
+                            <td class="text-end">
+                                <a asp-action="TicketDetails" asp-route-id="@ticket.Id" class="btn btn-sm btn-outline-primary">
+                                    Details <i class="bi bi-chevron-right ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-muted">No tickets registered in the system yet.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Status Donut Chart
+            const statusLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusDistribution.Keys));
+            const statusData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.StatusDistribution.Values));
+
+            new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabels,
+                    datasets: [{
+                        data: statusData,
+                        backgroundColor: ['#3b82f6', '#f59e0b', '#8b5cf6', '#10b981'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } }
+                    }
+                }
+            });
+
+            // Category Bar Chart
+            const catLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryDistribution.Keys));
+            const catData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CategoryDistribution.Values));
+
+            new Chart(document.getElementById('categoryChart'), {
+                type: 'bar',
+                data: {
+                    labels: catLabels,
+                    datasets: [{
+                        label: 'Tickets',
+                        data: catData,
+                        backgroundColor: '#2563eb',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Priority Polar/Pie Chart
+            const prioLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PriorityDistribution.Keys));
+            const prioData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PriorityDistribution.Values));
+
+            new Chart(document.getElementById('priorityChart'), {
+                type: 'pie',
+                data: {
+                    labels: prioLabels,
+                    datasets: [{
+                        data: prioData,
+                        backgroundColor: ['#94a3b8', '#0284c7', '#ea580c', '#dc2626'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } }
+                    }
+                }
+            });
+        });
+    </script>
+}

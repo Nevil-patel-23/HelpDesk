@@ -1,0 +1,187 @@
+@model int
+
+<div class="card card-custom">
+    <div class="card-custom-header d-flex justify-content-between align-items-center">
+        <h6 class="mb-0 fw-bold d-flex align-items-center">
+            <i class="bi bi-chat-dots-fill text-primary me-2"></i> Discussion &amp; Updates
+        </h6>
+        <span id="chatStatusBadge" class="badge bg-light text-secondary border">Live</span>
+    </div>
+    <div class="chat-container">
+        @Html.AntiForgeryToken()
+        <div id="chatMessages" class="chat-messages">
+            <div class="text-center py-4 text-muted">
+                <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                Loading discussion...
+            </div>
+        </div>
+
+        <div id="chatFooter" class="chat-footer">
+            <div id="closedNotice" class="alert alert-secondary py-2 px-3 small mb-0 d-none">
+                <i class="bi bi-lock-fill me-1"></i> This ticket is closed. Discussion history is archived and read-only.
+            </div>
+
+            <div id="activeChatControls">
+                <div class="mb-2 d-none" id="internalNoteContainer">
+                    <div class="form-check form-switch small">
+                        <input class="form-check-input" type="checkbox" id="chkInternalNote">
+                        <label class="form-check-label fw-semibold text-warning-emphasis" for="chkInternalNote">
+                            <i class="bi bi-lock-fill me-1"></i> Post as Internal Note (Visible to Admins &amp; Technicians only)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <textarea id="commentInput" class="form-control" rows="2" placeholder="Write a response or question..." style="resize: none;"></textarea>
+                    <button class="btn btn-primary px-4 d-flex align-items-center" type="button" id="btnSendComment">
+                        <i class="bi bi-send-fill me-1"></i> Send
+                    </button>
+                </div>
+                <div id="chatError" class="text-danger small mt-1 d-none"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const ticketId = @Model;
+        const chatMessages = document.getElementById("chatMessages");
+        const commentInput = document.getElementById("commentInput");
+        const btnSendComment = document.getElementById("btnSendComment");
+        const chkInternalNote = document.getElementById("chkInternalNote");
+        const internalNoteContainer = document.getElementById("internalNoteContainer");
+        const closedNotice = document.getElementById("closedNotice");
+        const activeChatControls = document.getElementById("activeChatControls");
+        const chatError = document.getElementById("chatError");
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function loadComments() {
+            try {
+                const response = await fetch(`/Comments/GetComments/${ticketId}`);
+                if (!response.ok) {
+                    throw new Error("Failed to load comments.");
+                }
+                const data = await response.json();
+
+                if (data.isClosed) {
+                    closedNotice.classList.remove("d-none");
+                    activeChatControls.classList.add("d-none");
+                } else {
+                    closedNotice.classList.add("d-none");
+                    activeChatControls.classList.remove("d-none");
+                    if (data.canPostInternalNotes) {
+                        internalNoteContainer.classList.remove("d-none");
+                    }
+                }
+
+                if (!data.comments || data.comments.length === 0) {
+                    chatMessages.innerHTML = `
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-chat-square-text display-6 d-block mb-2 text-secondary opacity-50"></i>
+                            <div class="small">No messages yet. Send a message to start the discussion.</div>
+                        </div>`;
+                    return;
+                }
+
+                let html = "";
+                data.comments.forEach(c => {
+                    const cleanMessage = escapeHtml(c.message);
+                    const cleanName = escapeHtml(c.userName);
+                    const time = c.formattedTime;
+
+                    if (c.isInternalNote) {
+                        html += `
+                            <div class="chat-bubble chat-bubble-internal">
+                                <div class="chat-author text-warning-emphasis">
+                                    <i class="bi bi-lock-fill me-1"></i> ${cleanName} &bull; <span class="badge bg-warning text-dark" style="font-size:0.65rem;">Internal Note</span>
+                                </div>
+                                <div class="chat-text mt-1">${cleanMessage}</div>
+                                <div class="chat-meta text-muted">${time}</div>
+                            </div>`;
+                    } else if (c.isMine) {
+                        html += `
+                            <div class="chat-bubble chat-bubble-mine">
+                                <div class="chat-author small opacity-75">${cleanName}</div>
+                                <div class="chat-text mt-1">${cleanMessage}</div>
+                                <div class="chat-meta">${time}</div>
+                            </div>`;
+                    } else {
+                        html += `
+                            <div class="chat-bubble chat-bubble-other">
+                                <div class="chat-author text-primary">${cleanName}</div>
+                                <div class="chat-text mt-1">${cleanMessage}</div>
+                                <div class="chat-meta">${time}</div>
+                            </div>`;
+                    }
+                });
+
+                chatMessages.innerHTML = html;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function postComment() {
+            const message = commentInput.value.trim();
+            if (!message) return;
+
+            chatError.classList.add("d-none");
+            chatError.textContent = "";
+            btnSendComment.disabled = true;
+
+            const tokenElement = document.querySelector('input[name="__RequestVerificationToken"]');
+            const token = tokenElement ? tokenElement.value : "";
+            const isInternal = chkInternalNote ? chkInternalNote.checked : false;
+
+            try {
+                const response = await fetch('/Comments/AddComment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token,
+                        'X-CSRF-TOKEN': token
+                    },
+                    body: JSON.stringify({
+                        ticketId: ticketId,
+                        message: message,
+                        isInternalNote: isInternal
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || "Failed to post comment.");
+                }
+
+                commentInput.value = "";
+                if (chkInternalNote) chkInternalNote.checked = false;
+                await loadComments();
+            } catch (err) {
+                chatError.textContent = err.message;
+                chatError.classList.remove("d-none");
+            } finally {
+                btnSendComment.disabled = false;
+            }
+        }
+
+        btnSendComment.addEventListener("click", postComment);
+
+        commentInput.addEventListener("keydown", function (e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                postComment();
+            }
+        });
+
+        // Initial load & 30-second polling
+        loadComments();
+        setInterval(loadComments, 30000);
+    });
+</script>

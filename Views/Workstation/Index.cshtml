@@ -1,0 +1,180 @@
+@model WorkstationViewModel
+@{
+    ViewData["Title"] = "Technician Workstation";
+    var isActiveTab = Model.ActiveTab == "active";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-wrench-adjustable text-warning me-2"></i>Technician Workstation</h3>
+        <p class="text-muted small mb-0">Triage, investigate, and resolve tickets assigned directly to you.</p>
+    </div>
+</div>
+
+<!-- Personal Metrics KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-title">Active Workload</div>
+            <div class="kpi-value text-primary">@Model.ActiveAssignedCount</div>
+            <div class="small text-muted mt-1">Assigned tickets in progress</div>
+            <i class="bi bi-hourglass-split kpi-icon text-primary"></i>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-title">Total Resolved</div>
+            <div class="kpi-value text-success">@Model.ResolvedTicketsCount</div>
+            <div class="small text-muted mt-1">Successfully closed tickets</div>
+            <i class="bi bi-check2-circle kpi-icon text-success"></i>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="kpi-card">
+            <div class="kpi-title">Avg Resolution Time</div>
+            <div class="kpi-value text-dark">@Model.AvgResolutionTimeFormatted</div>
+            <div class="small text-muted mt-1">Mean duration to closure</div>
+            <i class="bi bi-speedometer kpi-icon text-secondary"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Assigned Tickets Table Card -->
+<div class="card card-custom mb-4">
+    <div class="card-custom-header p-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <ul class="nav nav-pills gap-1">
+            <li class="nav-item">
+                <a class="nav-link @(isActiveTab ? "active" : "")" asp-action="Index" asp-route-tab="active" asp-route-search="@Model.SearchQuery">
+                    <i class="bi bi-fire me-1"></i> Active Queue (@Model.ActiveAssignedCount)
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link @(!isActiveTab ? "active" : "")" asp-action="Index" asp-route-tab="closed" asp-route-search="@Model.SearchQuery">
+                    <i class="bi bi-archive me-1"></i> Closed History (@Model.ResolvedTicketsCount)
+                </a>
+            </li>
+        </ul>
+
+        <form method="get" asp-action="Index" class="d-flex gap-2" style="max-width: 320px;">
+            <input type="hidden" name="tab" value="@Model.ActiveTab" />
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" class="form-control border-start-0" placeholder="Search ticket, user..." value="@Model.SearchQuery" />
+                @if (!string.IsNullOrEmpty(Model.SearchQuery))
+                {
+                    <a asp-action="Index" asp-route-tab="@Model.ActiveTab" class="btn btn-outline-secondary"><i class="bi bi-x"></i></a>
+                }
+                <button type="submit" class="btn btn-outline-primary">Filter</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 130px;">Ticket #</th>
+                    <th>Priority</th>
+                    <th>Title &amp; Subject</th>
+                    <th>Requester</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th>Assigned Date</th>
+                    <th class="text-end" style="width: 100px;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Tickets.Any())
+                {
+                    @foreach (var ticket in Model.Tickets)
+                    {
+                        <tr>
+                            <td>
+                                <span class="fw-bold font-monospace text-primary">
+                                    @if (ticket.HasUnread)
+                                    {
+                                        <span class="unread-indicator" title="New user comment"></span>
+                                    }
+                                    @ticket.TicketNumber
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge-priority badge-priority-@ticket.Priority">
+                                    @if (ticket.Priority == TicketPriority.Urgent)
+                                    {
+                                        <i class="bi bi-exclamation-octagon-fill"></i>
+                                    }
+                                    @ticket.Priority
+                                </span>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">
+                                    <a asp-action="Details" asp-route-id="@ticket.Id" class="text-decoration-none text-dark hover-primary">
+                                        @ticket.Title
+                                    </a>
+                                    @if (ticket.HasUnread)
+                                    {
+                                        <span class="badge bg-danger ms-1" style="font-size:0.65rem;">NEW MSG</span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold small">@ticket.RequesterName</div>
+                                <div class="text-muted" style="font-size:0.75rem;">@ticket.RequesterEmail</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-secondary border">@ticket.CategoryName</span>
+                            </td>
+                            <td>
+                                <span class="badge-status badge-status-@ticket.Status">@ticket.Status</span>
+                            </td>
+                            <td>
+                                <div class="text-muted small">@ticket.CreatedAt.ToString("MMM dd, yyyy")</div>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@ticket.Id" class="btn btn-sm btn-outline-primary">
+                                    Details <i class="bi bi-chevron-right ms-1"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-check2-circle display-6 d-block mb-2 text-success opacity-50"></i>
+                            <div class="fw-semibold">Queue is Clear</div>
+                            <div class="small">@(string.IsNullOrEmpty(Model.SearchQuery) ? "No tickets currently in this tab." : "No tickets matched your search query.")</div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white border-top d-flex justify-content-between align-items-center py-3">
+            <div class="small text-muted">
+                Showing @((Model.CurrentPage - 1) * Model.PageSize + 1) to @Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalCount) of @Model.TotalCount tickets
+            </div>
+            <nav aria-label="Page navigation">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-tab="@Model.ActiveTab" asp-route-search="@Model.SearchQuery" asp-route-page="@(Model.CurrentPage - 1)">Previous</a>
+                    </li>
+                    @for (var i = 1; i <= Model.TotalPages; i++)
+                    {
+                        <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-tab="@Model.ActiveTab" asp-route-search="@Model.SearchQuery" asp-route-page="@i">@i</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-tab="@Model.ActiveTab" asp-route-search="@Model.SearchQuery" asp-route-page="@(Model.CurrentPage + 1)">Next</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

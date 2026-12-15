@@ -1,0 +1,62 @@
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.csproj.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build outputs
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+bld/
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+artifacts/
+
+# NuGet / Cache files
+*.cache
+*.nupkg
+*.snupkg
+.nuget/
+project.lock.json
+project.fragment.lock.json
+
+# Logs
+[Ll]ogs/
+*.log
+
+# Private configuration & secrets (keep example templates)
+appsettings.json
+appsettings.Development.json
+appsettings.*.json
+!appsettings.example.json
+!appsettings.Development.example.json
+.env
+.env.*
+secrets.json
+*.pfx
+*.key
+
+# Local databases & dumps
+*.db
+*.sqlite
+*.sqlite3
+*.mdf
+*.ldf
+*.bak
+*.dump
+
+# Runtime user-uploaded attachments (private documents)
+Uploads/

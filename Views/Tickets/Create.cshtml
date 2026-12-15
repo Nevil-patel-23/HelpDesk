@@ -1,0 +1,416 @@
+
+@model CreateTicketViewModel
+
+@{
+    ViewData["Title"] = "Submit New Support Ticket";
+}
+
+<div class="create-ticket-page">
+    <div class="container-fluid px-3 px-lg-4 px-xl-5 py-4">
+
+        <!-- Page heading -->
+        <div class="ticket-page-heading mb-4">
+            <a asp-action="Index" class="btn btn-back-ticket">
+                <i class="bi bi-arrow-left"></i>
+                <span>Back to Tickets</span>
+            </a>
+
+            <div class="ticket-heading-copy">
+                <span class="ticket-eyebrow">HELPDESK SUPPORT</span>
+                <h1>Submit a Support Ticket</h1>
+                <p>Tell us what went wrong. Our support team is here to help.</p>
+            </div>
+        </div>
+
+        <div class="row g-4 align-items-start">
+
+            <!-- Left information sidebar -->
+            <div class="col-12 col-xl-4 col-xxl-3">
+                <aside class="ticket-help-panel">
+                    <div class="help-panel-icon">
+                        <i class="bi bi-headset"></i>
+                    </div>
+
+                    <h2>Let's get you help</h2>
+                    <p class="help-panel-intro">
+                        A few helpful details can get your issue resolved faster.
+                    </p>
+
+                    <div class="help-tip">
+                        <div class="help-tip-icon">
+                            <i class="bi bi-card-text"></i>
+                        </div>
+                        <div>
+                            <h3>Be specific</h3>
+                            <p>Explain the issue, any error messages, and what you were doing.</p>
+                        </div>
+                    </div>
+
+                    <div class="help-tip">
+                        <div class="help-tip-icon">
+                            <i class="bi bi-grid"></i>
+                        </div>
+                        <div>
+                            <h3>Choose a category</h3>
+                            <p>Select the category that best matches your problem.</p>
+                        </div>
+                    </div>
+
+                    <div class="help-tip">
+                        <div class="help-tip-icon">
+                            <i class="bi bi-paperclip"></i>
+                        </div>
+                        <div>
+                            <h3>Add useful files</h3>
+                            <p>Screenshots, logs, and documents can help us investigate.</p>
+                        </div>
+                    </div>
+
+                    <div class="help-tip">
+                        <div class="help-tip-icon">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <div>
+                            <h3>Set the right priority</h3>
+                            <p>Choose Urgent only when a critical issue needs immediate attention.</p>
+                        </div>
+                    </div>
+
+                    <div class="help-panel-footer">
+                        <i class="bi bi-shield-check"></i>
+                        Your ticket will be available in My Tickets.
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Main ticket form -->
+            <div class="col-12 col-xl-8 col-xxl-9">
+                <section class="ticket-form-card">
+
+                    <div class="ticket-form-header">
+                        <div class="form-header-icon">
+                            <i class="bi bi-pencil-square"></i>
+                        </div>
+                        <div>
+                            <h2>Issue Information</h2>
+                            <p>Complete the details below to create your ticket.</p>
+                        </div>
+                    </div>
+
+                    <div class="ticket-form-body">
+                        <form asp-action="Create"
+                              method="post"
+                              enctype="multipart/form-data"
+                              id="createTicketForm">
+
+                            @Html.AntiForgeryToken()
+
+                            <div asp-validation-summary="ModelOnly"
+                                 class="alert alert-danger validation-summary"
+                                 role="alert"></div>
+
+                            <!-- Ticket title -->
+                            <div class="form-field mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <label asp-for="Title" class="form-label">
+                                        Ticket title <span class="required-star">*</span>
+                                    </label>
+                                    <span class="field-counter" id="titleCounter">0 / 150</span>
+                                </div>
+
+                                <input asp-for="Title"
+                                       class="form-control modern-input"
+                                       placeholder="e.g. Unable to connect to the VPN"
+                                       maxlength="150"
+                                       autocomplete="off"
+                                       id="ticketTitle" />
+
+                                <span asp-validation-for="Title"
+                                      class="field-validation"></span>
+                            </div>
+
+                            <!-- Category and priority -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-12 col-md-6">
+                                    <div class="form-field">
+                                        <label asp-for="CategoryId" class="form-label">
+                                            Category <span class="required-star">*</span>
+                                        </label>
+
+                                        <select asp-for="CategoryId"
+                                                asp-items="Model.CategoryOptions"
+                                                class="form-select modern-input">
+                                            <option value="">Choose a category</option>
+                                        </select>
+
+                                        <span asp-validation-for="CategoryId"
+                                              class="field-validation"></span>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <div class="form-field">
+                                        <label asp-for="Priority" class="form-label">
+                                            Priority level <span class="required-star">*</span>
+                                        </label>
+
+                                        <select asp-for="Priority"
+                                                asp-items="Html.GetEnumSelectList<TicketPriority>()"
+                                                class="form-select modern-input"
+                                                id="prioritySelect">
+                                        </select>
+
+                                        <div class="priority-help">
+                                            <i class="bi bi-info-circle"></i>
+                                            Priority cannot be changed after submission.
+                                        </div>
+
+                                        <div id="priorityHint"
+                                             class="priority-hint"
+                                             aria-live="polite"></div>
+
+                                        <span asp-validation-for="Priority"
+                                              class="field-validation"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Description -->
+                            <div class="form-field mb-4">
+                                <label asp-for="Description" class="form-label">
+                                    Detailed description <span class="required-star">*</span>
+                                </label>
+
+                                <textarea asp-for="Description"
+                                          class="form-control modern-input description-input"
+                                          rows="6"
+                                          placeholder="Describe the problem, any error messages, steps to reproduce it, and how it affects your work..."></textarea>
+
+                                <div class="d-flex justify-content-between flex-wrap gap-2 mt-2">
+                                    <span asp-validation-for="Description"
+                                          class="field-validation"></span>
+                                    <span class="field-hint">
+                                        Include as much useful detail as possible.
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Attachments -->
+                            <div class="form-field mb-4">
+                                <label asp-for="Attachments" class="form-label">
+                                    Attachments
+                                    <span class="optional-label">Optional</span>
+                                </label>
+
+                                <div class="upload-panel" id="uploadPanel">
+                                    <input asp-for="Attachments"
+                                           type="file"
+                                           multiple
+                                           class="visually-hidden"
+                                           accept=".png,.jpg,.jpeg,.pdf,.txt,.docx,.xlsx"
+                                           id="attachmentsInput" />
+
+                                    <label for="attachmentsInput" class="upload-dropzone">
+                                        <span class="upload-icon">
+                                            <i class="bi bi-cloud-arrow-up"></i>
+                                        </span>
+                                        <span class="upload-title">
+                                            Click to select files
+                                        </span>
+                                        <span class="upload-description">
+                                            PNG, JPG, PDF, TXT, DOCX or XLSX
+                                        </span>
+                                        <span class="upload-limits">
+                                            Maximum 3 files · 5 MB per file
+                                        </span>
+                                    </label>
+
+                                    <div id="selectedFiles"
+                                         class="selected-files"
+                                         aria-live="polite"></div>
+                                </div>
+
+                                <div id="attachmentError"
+                                     class="attachment-error"
+                                     role="alert"
+                                     aria-live="assertive"></div>
+
+                                <div class="attachment-note">
+                                    <i class="bi bi-info-circle"></i>
+                                    Avoid uploading passwords or other sensitive information.
+                                </div>
+                            </div>
+
+                            <!-- Form footer -->
+                            <div class="ticket-form-footer">
+                                <p class="required-note mb-0">
+                                    <span class="required-star">*</span> Required fields
+                                </p>
+
+                                <div class="d-flex flex-column-reverse flex-sm-row gap-2">
+                                    <a asp-action="Index"
+                                       class="btn btn-cancel-ticket">
+                                        Cancel
+                                    </a>
+
+                                    <button type="submit"
+                                            class="btn btn-submit-ticket"
+                                            id="submitTicketBtn">
+                                        <i class="bi bi-send me-2"></i>
+                                        Submit Ticket
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <div class="ticket-security-note mt-3">
+                    <i class="bi bi-lock-fill"></i>
+                    Your support request is submitted securely.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("createTicketForm");
+            const title = document.getElementById("ticketTitle");
+            const titleCounter = document.getElementById("titleCounter");
+            const priority = document.getElementById("prioritySelect");
+            const priorityHint = document.getElementById("priorityHint");
+            const fileInput = document.getElementById("attachmentsInput");
+            const fileList = document.getElementById("selectedFiles");
+            const fileError = document.getElementById("attachmentError");
+            const uploadPanel = document.getElementById("uploadPanel");
+
+            const maxFiles = 3;
+            const maxSize = 5 * 1024 * 1024;
+            const allowedExtensions = [
+                ".png", ".jpg", ".jpeg", ".pdf",
+                ".txt", ".docx", ".xlsx"
+            ];
+
+            // Title character counter
+            function updateTitleCounter() {
+                titleCounter.textContent =
+                    `${title.value.length} / 150`;
+            }
+
+            title.addEventListener("input", updateTitleCounter);
+            updateTitleCounter();
+
+            // Priority guidance
+            function updatePriorityHint() {
+                const value = priority.options[priority.selectedIndex]
+                    .text.trim().toLowerCase();
+
+                if (value === "urgent") {
+                    priorityHint.textContent =
+                        "For critical issues requiring immediate attention.";
+                    priorityHint.className = "priority-hint priority-urgent";
+                } else if (value === "high") {
+                    priorityHint.textContent =
+                        "For important issues affecting your work.";
+                    priorityHint.className = "priority-hint priority-high";
+                } else if (value === "low") {
+                    priorityHint.textContent =
+                        "For minor issues that do not block your work.";
+                    priorityHint.className = "priority-hint priority-low";
+                } else {
+                    priorityHint.textContent =
+                        "For routine issues requiring normal attention.";
+                    priorityHint.className = "priority-hint priority-medium";
+                }
+            }
+
+            priority.addEventListener("change", updatePriorityHint);
+            updatePriorityHint();
+
+            // Attachment validation
+            function formatSize(bytes) {
+                return bytes < 1024 * 1024
+                    ? `${(bytes / 1024).toFixed(0)} KB`
+                    : `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+            }
+
+            function validateFiles() {
+                const files = Array.from(fileInput.files);
+                const errors = [];
+
+                fileError.textContent = "";
+                fileList.replaceChildren();
+                uploadPanel.classList.remove("upload-invalid");
+
+                if (files.length > maxFiles) {
+                    errors.push("You can select a maximum of 3 files.");
+                }
+
+                files.forEach(file => {
+                    const dot = file.name.lastIndexOf(".");
+                    const extension = dot >= 0
+                        ? file.name.substring(dot).toLowerCase()
+                        : "";
+
+                    if (file.size === 0) {
+                        errors.push(`${file.name} is empty.`);
+                    } else if (file.size > maxSize) {
+                        errors.push(`${file.name} exceeds the 5 MB limit.`);
+                    }
+
+                    if (!allowedExtensions.includes(extension)) {
+                        errors.push(
+                            `${file.name} has an unsupported file type.`
+                        );
+                    }
+                });
+
+                if (errors.length > 0) {
+                    fileError.textContent = [...new Set(errors)].join(" ");
+                    uploadPanel.classList.add("upload-invalid");
+                    fileInput.value = "";
+                    return false;
+                }
+
+                files.forEach(file => {
+                    const item = document.createElement("div");
+                    item.className = "selected-file";
+
+                    const icon = document.createElement("i");
+                    icon.className = "bi bi-file-earmark-check file-item-icon";
+
+                    const details = document.createElement("div");
+                    details.className = "selected-file-details";
+
+                    const name = document.createElement("span");
+                    name.className = "selected-file-name";
+                    name.textContent = file.name;
+
+                    const size = document.createElement("span");
+                    size.className = "selected-file-size";
+                    size.textContent = formatSize(file.size);
+
+                    details.append(name, size);
+                    item.append(icon, details);
+                    fileList.appendChild(item);
+                });
+
+                return true;
+            }
+
+            fileInput.addEventListener("change", validateFiles);
+
+            form.addEventListener("submit", function (event) {
+                if (!validateFiles()) {
+                    event.preventDefault();
+                    fileInput.focus();
+                }
+            });
+        });
+    </script>
+}
